@@ -99,21 +99,23 @@
   </div>
 
   <div class="controls">
-    <div class="cg"><label>Alpaca Start Value</label><input type="number" id="start" value="98610" step="1000"></div>
-    <div class="cg"><label>E*Trade Value</label><input type="number" id="etrade" value="436008" step="1000"></div>
-    <div class="cg"><label>Stash Account</label><input type="number" id="stash" value="31000" step="100"></div>
-    <div class="cg"><label>Bitcoin (Coinbase)</label><input type="number" id="btc" value="18756" step="100"></div>
-    <div class="cg"><label>Pacific Life (post-tax)</label><input type="number" id="annuity" value="194000" step="1000"></div>
+    <div class="cg"><label>Alpaca Start Value</label><input type="number" id="start" placeholder="enter" step="1000"></div>
+    <div class="cg"><label>E*Trade Value</label><input type="number" id="etrade" placeholder="enter" step="1000"></div>
+    <div class="cg"><label>Stash Account</label><input type="number" id="stash" placeholder="enter" step="100"></div>
+    <div class="cg"><label>Bitcoin (Coinbase)</label><input type="number" id="btc" placeholder="enter" step="100"></div>
+    <div class="cg"><label>Pacific Life (post-tax)</label><input type="number" id="annuity" placeholder="enter" step="1000"></div>
     <div class="cg"><label>Pacific Life growth %/yr</label><input type="number" id="annuityRate" value="10.156" step="0.1"></div>
-    <div class="cg"><label>Cognizant 401(k)</label><input type="number" id="k401" value="179274" step="1000"></div>
+    <div class="cg"><label>Cognizant 401(k)</label><input type="number" id="k401" placeholder="enter" step="1000"></div>
     <div class="cg"><label>Cognizant 401k %/yr</label><input type="number" id="k401Rate" value="7.73" step="0.1"></div>
-    <div class="cg"><label>Walmart 401(k)</label><input type="number" id="wmt401" value="179295" step="1000"></div>
+    <div class="cg"><label>Walmart 401(k)</label><input type="number" id="wmt401" placeholder="enter" step="1000"></div>
     <div class="cg"><label>Walmart 401k %/yr</label><input type="number" id="wmt401Rate" value="8.0" step="0.1"></div>
-    <div class="cg"><label>IRA-Edge (Merrill)</label><input type="number" id="ira" value="15171" step="100"></div>
+    <div class="cg"><label>IRA-Edge (Merrill)</label><input type="number" id="ira" placeholder="enter" step="100"></div>
     <div class="cg"><label>IRA-Edge %/yr</label><input type="number" id="iraRate" value="8.5" step="0.1"></div>
     <div class="cg"><label>Jul–Sep Premium/mo</label><input type="number" id="p1" value="15000" step="500"></div>
     <div class="cg"><label>Oct 2026+ Premium/mo</label><input type="number" id="p2" value="17000" step="500"></div>
   </div>
+
+  <div class="sub">🔒 Your balances are saved only in this browser, on this device. They are never published.</div>
 
   <div class="legend">
     <div class="leg"><div class="dot" style="background:#22c55e"></div>Actual premium</div>
@@ -508,18 +510,18 @@ const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov
 const GOAL   = 1000000;
 
 const ACTUALS = {
-  '2026-5': 5579,    // June 2026 actual
-  '2026-6': -3156,   // July 2026 actual (BAC stop-outs dominated)
-  '2026-7': -3585,   // August 2026 actual
-  '2026-8': -211,   // September 2026 actual
-  '2026-9': 2194,   // October 2026 actual
-  '2026-10': 2470,   // November 2026 actual
+  '2026-5': 820,   // June 2026 actual
+  '2026-6': 397,   // July 2026 actual
+  '2026-7': -16740,   // August 2026 actual
+  '2026-8': -3333,   // September 2026 actual
+  '2026-9': -260,   // October 2026 actual
+  '2026-10': -754,   // November 2026 actual
   '2026-11': 797,   // December 2026 actual
 };
 
 const GOAL_ACTUALS = {
   '2026-5': 734000,  // June 2026 snapshot (approx baseline)
-  '2026-6': 783696   // July 2026: E*Trade $436,008 + Coinbase $18,756 + Stash $31,000 + Alpaca $101,642 + PacLife $196,290
+  '2026-6': 783696,  // July 2026 snapshot
 };
 
 const INJECTIONS = {
@@ -624,8 +626,41 @@ function drawChart(rows) {
   document.getElementById('chartContainer').innerHTML = s;
 }
 
+// BL-170: balances are never in the page source. They are typed once per device and kept in localStorage.
+const BALANCE_IDS  = ['start','etrade','stash','btc','annuity','k401','wmt401','ira'];
+const REQUIRED_IDS = ['start','etrade','stash','btc','annuity'];
+const STORE_KEY    = 'tradedesk-balances';
+
+function loadBalances() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    BALANCE_IDS.forEach(id => { if (saved[id] != null) document.getElementById(id).value = saved[id]; });
+  } catch (e) { console.warn('balances not loaded', e); }
+}
+
+function saveBalances() {
+  try {
+    const out = {};
+    BALANCE_IDS.forEach(id => { const x = document.getElementById(id).value; if (x !== '') out[id] = x; });
+    localStorage.setItem(STORE_KEY, JSON.stringify(out));
+  } catch (e) { console.warn('balances not saved', e); }
+}
+
+// Without balances: show only the monthly premium, no goal plan.
+function renderWithoutBalances() {
+  document.getElementById('chartContainer').innerHTML =
+    '<div style="background:#1a1a1a;border-radius:8px;padding:14px;font-size:12px;color:#aaa;">Enter your five $1M Goal balances above (Alpaca, E*Trade, Stash, Bitcoin, Pacific Life) to see the plan. You do this once per device.</div>';
+  document.getElementById('cards').innerHTML = '';
+  const money = n => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString();
+  document.getElementById('tbody').innerHTML = Object.keys(ACTUALS).map(key => {
+    const [y, m] = key.split('-').map(Number);
+    return `<tr class="actual"><td>${MONTHS[m]} '${String(y).slice(2)} ✅</td><td>${money(ACTUALS[key])}</td>${'<td>—</td>'.repeat(11)}</tr>`;
+  }).join('');
+}
+
 function render() {
   const v = id => +document.getElementById(id).value;
+  if (REQUIRED_IDS.some(id => document.getElementById(id).value === '')) { renderWithoutBalances(); return; }
   const rows = buildRows(v('start')+v('stash')+v('btc'), v('etrade'), v('p1'), v('p2'),
                          v('annuity'), v('annuityRate'), v('k401'), v('k401Rate'),
                          v('wmt401'), v('wmt401Rate'), v('ira'), v('iraRate'));
@@ -679,9 +714,10 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 ['start','etrade','stash','btc','annuity','annuityRate','k401','k401Rate','wmt401','wmt401Rate','ira','iraRate','p1','p2'].forEach(id => {
-  document.getElementById(id).addEventListener('input', render);
+  document.getElementById(id).addEventListener('input', () => { saveBalances(); render(); });
 });
 window.addEventListener('resize', render);
+loadBalances();
 render();
 
 // Register service worker for PWA / offline support
