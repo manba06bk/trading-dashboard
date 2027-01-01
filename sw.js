@@ -1,7 +1,7 @@
-// Trading Dashboard ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Service Worker
+// Trading Dashboard ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â Service Worker
 // Cache-first strategy for offline support
 
-const CACHE_NAME = 'trading-dashboard-v10';
+const CACHE_NAME = 'trading-dashboard-v11';
 const ASSETS = [
   './dashboard.html',
   './manifest.json',
